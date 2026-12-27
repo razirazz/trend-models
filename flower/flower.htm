@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700&family=Noto+Sans+Bengali:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Gujarati:wght@400;700&family=Noto+Sans+Kannada:wght@400;700&family=Noto+Sans+Malayalam:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Sans+Thai:wght@400;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Noto+Serif:wght@400;700&display=swap"
+        rel="stylesheet">
+    <title>A flower made of words</title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #0a0610;
+        }
+
+        canvas {
+            display: block;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #haze {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            filter: blur(12px);
+            mix-blend-mode: screen;
+            opacity: 0.18;
+        }
+
+        #shade {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(5, 1, 10, 0.75) 100%);
+        }
+
+        #bloomAgain {
+            position: fixed;
+            bottom: 45px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 13px 30px;
+            border: 1px solid rgba(255, 190, 215, 0.6);
+            border-radius: 30px;
+            background: rgba(255, 180, 210, 0.15);
+            color: #ffe1ed;
+            font-size: 15px;
+            font-family: Georgia, serif;
+            letter-spacing: 1px;
+            cursor: pointer;
+            backdrop-filter: blur(12px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.8s ease, background 0.3s ease;
+            z-index: 10;
+        }
+
+        #bloomAgain:hover {
+            background: rgba(255, 180, 210, 0.3);
+        }
+    </style>
+
+</head>
+
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Edit these sentences to make the flower your own.
+        const PHRASES = [
+            "I love you", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "നിന്നെ ഞാൻ പ്രണയിക്കുന്നു",
+            "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "నేను నిన్ను ప్రేమిస్తున్నాను",
+            "நான் உன்னை காதலிக்கிறேன்", "म तिमीलाई माया गर्छु",
+            "मुझे तुमसे प्यार है", "আমি তোমাকে ভালোবাসি",
+            "મને તારા પ્રત્યે પ્રેમ છે", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ",
+            "હું તને પ્રેમ કરું છું", "माझं तुझ्यावर प्रेम आहे",
+            "माझे तुझ्यावर प्रेम आहे", "මම ඔයාට ආදරෙයි",
+            "මම ඔබට ආදරෙයි", "မင်းကိုချစ်တယ်",
+            "Ti amo", "Te quiero", "Te amo", "Je t’aime",
+            "Ich liebe dich", "Ik hou van jou", "Ik zie je graag",
+            "Eu te amo", "Amo-te", "Jag älskar dig",
+            "Jeg elsker deg", "Jeg elsker dig", "Jeg elsker dig",
+            "Rakastan sinua", "Ma armastan sind", "Es tevi mīlu",
+            "Aš tave myliu", "Я тебя люблю", "Я кохаю тебе",
+            "Обичам те", "Volim te", "Ljubim te",
+            "Te iubesc", "Miluji tě", "Ľúbim ťa",
+            "Szeretlek", "Kocham cię", "Miluji tě",
+            "Σε αγαπώ", "Seni seviyorum", "Szeretlek",
+            "Я тебя люблю", "אני אוהב אותך", "אני אוהבת אותך",
+            "أحبك", "بحبك", "دوستت دارم",
+            "من تو را دوست دارم", "میں تم سے محبت کرتا ہوں",
+            "زه تا سره مینه لرم", "Ман туро дӯст медорам",
+            "Men seni sevaman", "Мен сені сүйемін",
+            "Мен сени сүйөм", "Ես քեզ սիրում եմ",
+            "მე შენ მიყვარხარ", "Ես քեզ սիրում եմ",
+            "我爱你", "我愛你", "愛してる",
+            "사랑해", "我喜欢你", "ฉันรักคุณ",
+            "ผมรักคุณ", "Anh yêu em", "Em yêu anh",
+            "Aku cinta kamu", "Saya cinta kamu", "Mahal kita",
+            "Gihigugma tika", "Aku tresna kowe",
+            "ខ្ញុំស្រឡាញ់អ្នក", "ຂ້ອຍຮັກເຈົ້າ",
+            "Saya sayang awak", "Saya cinta padamu",
+            "Nakupenda", "Ngiyakuthanda", "Ndiyakuthanda",
+            "Ke a go rata", "Mo nifẹ rẹ", "A hụrụ m gị n'anya",
+            "Nalingi yo", "Mi amor", "Ndagukunda",
+            "Ina son ka", "Amo-te", "Ik hou van jou",
+            "T'estimo", "Te iubesc", "Rwy'n dy garu di",
+            "Tha gaol agam ort", "Me az kar", "Kocham cię",
+            "Ya tebya lyublyu", "S'agapo",
+            "Main tumse pyaar karta hoon",
+            "Main tumse pyaar karti hoon",
+            "Wo ai ni", "Saranghae", "Aishiteru",
+            "Je t'adore", "Mon amour", "Te dua",
+            "Mwen renmen ou", "Mi amas vin",
+            "Ik hou van jou", "Tora dusto kori",
+            "നീ എന്റെ സന്തോഷമാണ്",
+            "You are my favourite person",
+            "Forever and always",
+            "In every language, I love you"
+        ];
+        const ROW = 80, W = 1024;
+
+        // 1. Draw every sentence once into a texture (the "atlas").
+        const atlas = document.createElement("canvas");
+        atlas.width = W; atlas.height = ROW * PHRASES.length;
+        const ctx = atlas.getContext("2d");
+        ctx.font = "bold 54px Georgia, 'Noto Serif', serif";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+        const widths = PHRASES.map((text, i) => {
+            ctx.fillText(text, 8, i * ROW + ROW / 2);
+            return Math.min(ctx.measureText(text).width + 24, W);
+        });
+
+        // 2. Lay sentences along 3D curves to form the flower.
+        const pos = [], uv = [], col = [], from = [], budPos = [], midPos = [], openAt = [], delay = [], index = [];
+        const rand = (a, b) => a + Math.random() * (b - a);
+        let next = 0;
+
+        // curve(t) gives the centre of the text line, up(t) the direction of letter height
+        function ribbon(curve, up, height, color, start, bud = curve, budUp = up, open = 0, mid = curve, midUp = up) {
+            const i = next++ % PHRASES.length, SEG = 16, base = pos.length / 3;
+            const v0 = 1 - (i + 1) / PHRASES.length, v1 = 1 - i / PHRASES.length;
+            const scatter = [rand(-9, 9), rand(-4, 9), rand(-9, 9)];
+            const d = start + rand(0, 0.8);
+            for (let s = 0; s <= SEG; s++) {
+                const t = s / SEG, p = curve(t), u = up(t).multiplyScalar(height / 2);
+                [-1, 1].forEach((side, k) => {
+                    pos.push(p.x + u.x * side, p.y + u.y * side, p.z + u.z * side);
+                    uv.push(t * widths[i] / W, k ? v1 : v0);
+                    col.push(color.r, color.g, color.b);
+                    from.push(...scatter);
+                    delay.push(d);
+                    openAt.push(open);
+                    const q = bud(t).add(budUp(t).multiplyScalar(height / 2 * side));
+                    budPos.push(q.x, q.y, q.z);
+                    const m = mid(t).add(midUp(t).multiplyScalar(height / 2 * side));
+                    midPos.push(m.x, m.y, m.z);
+                });
+                if (s < SEG) {
+                    const a = base + s * 2;
+                    index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+                }
+            }
+        }
+
+        const V = (x, y, z) => new THREE.Vector3(x, y, z);
+        const hsl = (h, s, l) => new THREE.Color().setHSL(h, s, l);
+
+        // Rose head: broad cupped petals on a golden-angle spiral
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const HUE = 0.94;                              // one pastel colour: blush pink
+        const PETALS = 36;
+        for (let n = 0; n < PETALS; n++) {
+            const f = n / (PETALS - 1);                  // 0 = heart, 1 = outer petal
+            const angle = n * 2.39996 + rand(-0.18, 0.18);
+            const skew = rand(-0.22, 0.22), ruffle = rand(0.015, 0.06) * (0.4 + f), wav = rand(3, 7), ph = rand(0, 6);
+            const roll = rand(0.1, 0.32) * f * f, point = f > 0.5 ? rand(0.04, 0.2) : 0;
+            const roundness = rand(0.12, 0.32), notch = rand(-0.02, 0.09);
+            const tone = rand(-0.045, 0.045), hue = rand(-0.01, 0.012), size = rand(0.9, 1.12);
+            const late = rand(0, 0.35);
+            // length, lean at base, lean at tip (radians from vertical), rolled edge, half-width
+            const open = [(0.85 + 1.35 * f) * size, lerp(0.7, 1.55, f) + rand(-0.1, 0.1), lerp(-0.6, 2.45, f ** 1.7) + rand(-0.15, 0.2),
+            0.3 * f * f * rand(0.6, 1.4), lerp(1.7, 0.95, f) * rand(0.9, 1.12)];
+            const bud = [0.95 + 0.55 * f, 1.2, -0.65, 0, 1.6];
+            const mid = open.map((x, i) => lerp(bud[i], x, 0.45));
+            const shape = ([L, a, b, curl, spread]) => (u, v) => {
+                const th = a + (b - a) * v;
+                const loose = clamp((1.6 - spread) / 0.65, 0, 1);       // shape details appear as it opens
+                const side = roll * loose * u ** 4 * v ** 3;            // sides fold back
+                const tip = point * loose * Math.max(0, 1 - Math.abs(u) * 2) ** 2 * v ** 6;
+                const wave = ruffle * (0.3 + loose) * Math.sin(u * wav + ph) * v ** 4;
+                const edge = curl * Math.pow(v, 5) * (0.4 + u * u) + side + tip;
+                const r = 0.04 + 0.16 * f + L * (Math.cos(a) - Math.cos(th)) / (b - a) + edge - 0.07 * u * u * v;
+                const y = 1.2 - 0.1 * f + L * (Math.sin(th) - Math.sin(a)) / (b - a) - edge * 0.7 + wave + tip * 1.3;
+                const az = angle + skew * v * v + u * spread * (0.16 + 0.84 * Math.sin(Math.min(1, v * 1.1) * Math.PI / 2) ** 0.8)
+                    + (1 - f) * v * 0.9;               // the heart swirls
+                return V(r * Math.cos(az), y, r * Math.sin(az));
+            };
+            const S = [shape(open), shape(bud), shape(mid)];
+            const top = u => 1 - roundness * u ** 4 - notch * Math.exp(-30 * u * u);
+            const shadeOf = v => hsl(HUE, 0.75, clamp(lerp(0.24, 0.8, v * v) + tone + rand(-0.05, 0.06), 0.18, 0.86));
+            const strip = (at, sideways, H, color, when) => {
+                const line = g => t => g(...at(t));
+                const dir = g => t => {
+                    const [u, v] = at(t), [du, dv] = sideways;
+                    return g(u + du, v + dv).sub(g(u - du, v - dv)).normalize();
+                };
+                ribbon(line(S[0]), dir(S[0]), H, color, 1.2 + 0.5 * f,
+                    line(S[1]), dir(S[1]), 5 + (1 - f) * 4 + late + when * 0.25, line(S[2]), dir(S[2]));
+            };
+            let across = 0, arc = 0;
+            for (let q = 1; q <= 6; q++) {
+                across += S[0](q / 3 - 1, 0.65).distanceTo(S[0]((q - 1) / 3 - 1, 0.65));
+                arc += S[0](0, q / 6).distanceTo(S[0](0, (q - 1) / 6));
+            }
+            const COLS = clamp(Math.round(across / 0.1), 7, 24);
+            for (let c = 0; c < COLS; c++) {
+                const u0 = (c + 0.5) / COLS * 2 - 1;
+                let v = 0.06 - rand(0, 0.15);
+                while (v < top(u0)) {
+                    const H = rand(0.08, 0.15);
+                    const len = H * widths[next % PHRASES.length] / ROW / Math.max(arc, 0.3);
+                    const v0 = clamp(v, 0.05, 1), v1 = Math.min(v + len, top(u0));
+                    v += len * rand(0.85, 1);
+                    if (v1 - v0 < 0.05) continue;
+                    const lean = rand(-0.03, 0.03);
+                    strip(t => [u0 + lean * (t - 0.5), lerp(v0, v1, t)], [-0.02, 0], H, shadeOf((v0 + v1) / 2), v0);
+                }
+            }
+        }
+
+        // Five sepals that fold back as the rose opens
+        for (let n = 0; n < 5; n++) {
+            const angle = n * Math.PI * 0.4 + 0.3;
+            const sepal = (len, a, b) => (u, v) => {
+                const th = a + (b - a) * v, az = angle + u * 0.3 * (1 - v);
+                const r = 0.12 + len * (Math.cos(a) - Math.cos(th)) / (b - a);
+                return V(r * Math.cos(az), 1.08 + len * (Math.sin(th) - Math.sin(a)) / (b - a), r * Math.sin(az));
+            };
+            const g = [sepal(1.5, 1.5, 2.6), sepal(1.6, 1.3, -0.4), sepal(1.55, 1.5, 0.9)];
+            for (let c = -2; c <= 2; c++) {
+                const line = h => t => h(c / 2, t * (1 - 0.15 * Math.abs(c)));
+                const dir = h => t => h(c / 2 + 0.25, t).sub(h(c / 2 - 0.25, t)).normalize();
+                ribbon(line(g[0]), dir(g[0]), 0.09, hsl(0.31, 0.5, 0.32 + rand(0, 0.12)), 1.1,
+                    line(g[1]), dir(g[1]), 4.6, line(g[2]), dir(g[2]));
+            }
+        }
+
+        // Stem
+        const stem = y => V(Math.sin(y * 0.9) * 0.18 - 0.19, y, 0);
+        for (let k = 0; k < 3; k++) {
+            for (let y = -2.6; y < 0.9; y += 0.55) {
+                const curve = t => {
+                    const h = y + t * 0.65, a = k * 2.09 + h * 2;
+                    return stem(h).add(V(Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07));
+                };
+                ribbon(curve, t => V(Math.cos(k * 2.09 + t), 0, Math.sin(k * 2.09 + t)), 0.11,
+                    hsl(0.33, 0.55, 0.45), (y + 2.6) * 0.3);
+            }
+        }
+
+        // Two leaves
+        [[-1.4, 0.4], [-0.6, 3.5]].forEach(([y, angle]) => {
+            const out = V(Math.cos(angle), 0, Math.sin(angle));
+            const side = V(-out.z, 0, out.x);
+            for (let row = -4; row <= 4; row++) {
+                const c = row / 4;
+                const curve = t => stem(y)
+                    .add(out.clone().multiplyScalar(t * 1.6))
+                    .add(side.clone().multiplyScalar(c * 0.45 * Math.sin(Math.PI * t)))
+                    .add(V(0, Math.sin(t * 2.2) * 0.6 + Math.abs(c) * 0.1, 0));
+                ribbon(curve, () => side.clone(), 0.1, hsl(0.34, 0.6, 0.42 + rand(0, 0.12)), 1);
+            }
+        });
+
+        // 3. Render
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color("#0a0610");
+        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+
+        const geo = new THREE.BufferGeometry();
+        const attr = (name, data, size) => geo.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
+        attr("position", pos, 3); attr("uv", uv, 2); attr("tint", col, 3);
+        attr("from", from, 3); attr("delay", delay, 1);
+        attr("bud", budPos, 3); attr("openAt", openAt, 1); attr("mid", midPos, 3);
+        geo.setIndex(index);
+
+        const texture = new THREE.CanvasTexture(atlas);
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+        const material = new THREE.ShaderMaterial({
+            uniforms: { map: { value: texture }, time: { value: 0 }, fade: { value: 1 } },
+            side: THREE.DoubleSide, transparent: true, depthWrite: true,
+            vertexShader: `
+    attribute vec3 tint, from, bud, mid; attribute float delay, openAt; uniform float time;
+    varying vec2 vUv; varying vec3 vTint, vView; varying float vA;
+    void main() {
+      float k = clamp((time - delay) / 2.2, 0.0, 1.0);
+      k = 1.0 - pow(1.0 - k, 3.0);
+      float o = clamp((time - openAt) / 4.2, 0.0, 1.0);
+      o = o * o * o * (o * (o * 6.0 - 15.0) + 10.0);
+      vec3 shape = mix(mix(bud, mid, o), mix(mid, position, o), o);
+      shape.xz *= 1.0 + 0.012 * o * sin(time * 1.1 + openAt);
+      float lean = smoothstep(5.0, 13.0, time);
+      float tx = 0.0 * lean * step(0.5, openAt);
+      float tz = 0.0 * lean * step(0.5, openAt);
+      vec3 h = shape - vec3(0.0, 1.15, 0.0);
+      h.yz = mat2(cos(tx), sin(tx), -sin(tx), cos(tx)) * h.yz;
+      h.xy = mat2(cos(tz), sin(tz), -sin(tz), cos(tz)) * h.xy;
+      shape = h + vec3(0.0, 1.15, 0.0);
+      vec3 p = mix(from, shape, k);
+      p.x += sin(time * 0.8 + position.y) * 0.03 * (position.y + 2.6) * 0.4;
+      vUv = uv; vA = k;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      float centre = -(modelViewMatrix * vec4(0.0, 2.0, 0.0, 1.0)).z;
+      float near = clamp(0.5 + (centre + mv.z) / 2.8, 0.0, 1.0);
+      float heart = smoothstep(0.1, 1.5, length(p.xz)) * 0.5 + 0.5;
+      float petal = step(0.5, openAt);
+      vec3 shade = tint * (0.18 + 1.2 * near) * mix(1.0, mix(1.0, heart, o), petal);
+      float top = smoothstep(1.3, 3.2, p.y) * petal;
+      shade += vec3(0.22, 0.1, 0.07) * top * near;
+      vTint = mix(vec3(0.13, 0.03, 0.16), shade, 0.35 + 0.65 * near);
+      vView = mv.xyz;
+      gl_Position = projectionMatrix * mv;
+    }`,
+            fragmentShader: `
+    varying vec3 vView;
+    uniform sampler2D map; uniform float fade; varying vec2 vUv; varying vec3 vTint; varying float vA;
+    void main() {
+      vec4 tex = texture2D(map, vUv, -0.8);
+      float a = tex.a * vA;
+      if (a < 0.25 * fade) discard;
+      vec3 n = normalize(cross(dFdx(vView), dFdy(vView)));
+      vec3 e = normalize(-vView);
+      float lit = abs(dot(n, normalize(vec3(-0.5, 0.75, 0.45))));
+      float velvet = pow(1.0 - abs(dot(n, e)), 2.0);
+      vec3 c = vTint * (0.45 + 0.95 * lit) + vec3(0.45, 0.22, 0.3) * velvet * dot(vTint, vec3(0.8));
+      gl_FragColor = vec4(c * 1.2, min(a * 1.5, 1.0) * fade);
+    }`
+        });
+        const flower = new THREE.Mesh(geo, material);
+        flower.frustumCulled = false;
+        scene.add(flower);
+
+        // Mirror reflection on the floor
+        [flower].forEach(mesh => {
+            const m = mesh.material.clone();
+            m.uniforms.time = material.uniforms.time;
+            m.uniforms.fade.value = 0.13;
+            m.depthWrite = false;
+            const copy = new THREE.Mesh(mesh.geometry, m);
+            copy.scale.y = -1;
+            copy.position.y = -5.3;
+            copy.frustumCulled = false;
+            copy.renderOrder = -1;
+            scene.add(copy);
+        });
+
+        // Soft glow and floating dust
+        function dot(rgb) {
+            const c = document.createElement("canvas");
+            c.width = c.height = 128;
+            const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+            r.addColorStop(0, `rgba(${rgb},1)`);
+            r.addColorStop(1, `rgba(${rgb},0)`);
+            g.fillStyle = r;
+            g.fillRect(0, 0, 128, 128);
+            return new THREE.CanvasTexture(c);
+        }
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: dot("255,160,195"), opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+        }));
+        glow.position.y = 2;
+        glow.scale.set(9, 9, 1);
+        glow.renderOrder = -2;
+        scene.add(glow);
+
+        const motes = [];
+        for (let i = 0; i < 500; i++) motes.push(rand(-8, 8), rand(-2.6, 8), rand(-8, 8));
+        const dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute("position", new THREE.Float32BufferAttribute(motes, 3));
+        const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+            map: dot("255,215,190"), size: 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        }));
+        scene.add(dust);
+
+        // Twilight sky with a soft halo behind the rose
+        const sky = document.createElement("canvas");
+        sky.width = sky.height = 512;
+        const sg = sky.getContext("2d"), grad = sg.createRadialGradient(256, 200, 0, 256, 256, 380);
+        grad.addColorStop(0, "#3a1440");
+        grad.addColorStop(0.45, "#190a2a");
+        grad.addColorStop(1, "#05020c");
+        sg.fillStyle = grad;
+        sg.fillRect(0, 0, 512, 512);
+        scene.background = new THREE.CanvasTexture(sky);
+
+        // Out-of-focus lights
+        const bokeh = new THREE.Group();
+        const lights = ["255,150,190", "255,205,150", "180,150,255"].map(dot);
+        for (let i = 0; i < 45; i++) {
+            const b = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: lights[i % 3], opacity: rand(0.1, 0.35), transparent: true,
+                depthWrite: false, blending: THREE.AdditiveBlending
+            }));
+            const a = rand(0, Math.PI * 2), r = rand(6, 14);
+            b.position.set(Math.cos(a) * r, rand(-2, 9), Math.sin(a) * r);
+            b.scale.setScalar(rand(0.2, 0.9));
+            bokeh.add(b);
+        }
+        scene.add(bokeh);
+
+        // Petals drifting down once the rose has opened
+        const petalShape = new THREE.Shape();
+        petalShape.moveTo(0, -0.12);
+        petalShape.bezierCurveTo(0.15, -0.05, 0.13, 0.13, 0, 0.09);
+        petalShape.bezierCurveTo(-0.13, 0.13, -0.15, -0.05, 0, -0.12);
+        const fallGeo = new THREE.ShapeGeometry(petalShape);
+        const falling = Array.from({ length: 28 }, () => {
+            const m = new THREE.Mesh(fallGeo, new THREE.MeshBasicMaterial({
+                color: hsl(0.94, 0.75, rand(0.55, 0.85)), side: THREE.DoubleSide, transparent: true, opacity: 0
+            }));
+            m.userData = { x: rand(-5, 5), z: rand(-4, 4), y: rand(0, 9), speed: rand(0.25, 0.55), spin: rand(0.4, 1.4) };
+            scene.add(m);
+            return m;
+        });
+
+        // A blurred copy of each frame gives the dreamy bloom
+        const haze = document.createElement("canvas"), hz = haze.getContext("2d");
+        haze.id = "haze";
+        const shadeDiv = document.createElement("div");
+        shadeDiv.id = "shade";
+        document.body.append(haze, shadeDiv);
+
+        // Bloom Again button
+        const bloomButton = document.createElement("button");
+
+        bloomButton.id = "bloomAgain";
+        bloomButton.textContent = "Bloom Again";
+
+        document.body.appendChild(bloomButton);
+
+        // Drag to rotate, scroll to zoom, double-click or press R to replay
+        let yaw = 0, pitch = 0.62, dist = 9.5, dragging = false, began = performance.now();
+        const el = renderer.domElement;
+        el.onpointerdown = e => { dragging = true; el.setPointerCapture(e.pointerId); };
+        el.onpointerup = el.onpointercancel = () => dragging = false;
+        el.onpointermove = e => {
+            if (!dragging) return;
+            yaw -= e.movementX * 0.006;
+            pitch = Math.max(-0.2, Math.min(1.4, pitch + e.movementY * 0.005));
+        };
+        el.onwheel = e => dist = Math.max(5, Math.min(20, dist + e.deltaY * 0.01));
+        const replay = () => {
+            began = performance.now();
+
+            // Hide button while the flower blooms again
+            bloomButton.style.opacity = "0";
+            bloomButton.style.visibility = "hidden";
+        };
+
+        bloomButton.addEventListener("click", replay);
+        el.ondblclick = replay;
+        addEventListener("keydown", e => e.key.toLowerCase() === "r" && replay());
+
+        function resize() {
+            renderer.setSize(innerWidth, innerHeight);
+            haze.width = Math.ceil(innerWidth / 3);
+            haze.height = Math.ceil(innerHeight / 3);
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+        }
+        addEventListener("resize", resize);
+        resize();
+
+        renderer.setAnimationLoop(() => {
+            material.uniforms.time.value = (performance.now() - began) / 1000;
+            // Show button after the rose has fully bloomed
+            const age = material.uniforms.time.value;
+
+            if (age >= 16.5) {
+                bloomButton.style.visibility = "visible";
+                bloomButton.style.opacity = "1";
+            }
+            if (!dragging) yaw += 0.001;
+            dust.rotation.y += 0.0006;
+            dust.position.y = Math.sin(material.uniforms.time.value * 0.3) * 0.25;
+            const z = Math.min(1, Math.max(0, (material.uniforms.time.value - 5) / 8));
+            const r = dist * (0.62 + 0.38 * z * z * (3 - 2 * z)) / Math.min(1, camera.aspect * 1.25);   // fits narrow phone screens
+            camera.position.set(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r + 0.3, Math.cos(yaw) * Math.cos(pitch) * r);
+            camera.lookAt(0, 0.6, 0);
+            glow.material.opacity = 0.08 + 0.12 * z;
+            const now = performance.now() / 1000;
+            bokeh.rotation.y = now * 0.015;
+            falling.forEach(m => {
+                const d = m.userData;
+                m.position.set(d.x + Math.sin(now * d.spin + d.y) * 0.5,
+                    7 - ((now * d.speed + d.y) % 9.6), d.z);
+                m.rotation.set(now * d.spin, now * d.spin * 0.6, d.y);
+                m.material.opacity = 0.8 * Math.min(1, Math.max(0, (age - 11) / 4));
+            });
+            renderer.render(scene, camera);
+            hz.drawImage(renderer.domElement, 0, 0, haze.width, haze.height);
+        });
+    </script>
+</body>
+
+</html>
